@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Clone - Vamsi</title>
+  <style>
+    :root{
+      --bg: #0f0f10;
+      --card: #121212;
+      --muted: #b3b3b3;
+      --accent: #ff0000;
+      --glass: rgba(255,255,255,0.02);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family: Inter, system-ui, sans-serif;
+      background:#0f0f10;
+      color:#fff;
+    }
+    header{
+      height:60px;display:flex;align-items:center;justify-content:space-between;
+      padding:0 16px;position:sticky;top:0;background:#181818;z-index:10;
+    }
+    .logo{font-weight:700;font-size:20px;}
+    .logo span{color:var(--accent);}
+    .searchbar{display:flex;align-items:center;background:#222;border-radius:8px;padding:4px 8px;flex:1;max-width:500px;margin:0 16px;}
+    .searchbar input{flex:1;background:transparent;border:0;color:#fff;padding:8px;outline:none;}
+    .searchbar button{background:#333;border:0;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;}
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+      gap:16px;padding:16px;
+    }
+    .card{
+      background:var(--card);
+      border-radius:10px;
+      overflow:hidden;
+      transition:transform .2s;
+      cursor:pointer;
+    }
+    .card:hover{transform:translateY(-5px);}
+    .thumb{position:relative;padding-top:56.25%;background:#000;}
+    .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+    .duration{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,0.8);padding:2px 5px;border-radius:4px;font-size:12px;}
+    .info{display:flex;padding:10px;}
+    .avatar{width:36px;height:36px;border-radius:50%;background:#2b2b2b;display:flex;align-items:center;justify-content:center;font-weight:700;margin-right:8px;}
+    .meta{font-size:13px;}
+    .title{font-weight:600;margin-bottom:4px;font-size:14px;}
+    .channel,.stats{color:var(--muted);font-size:12px;}
+    .modal{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;}
+    .modal.show{display:flex;}
+    .modal-content{background:#0b0b0b;border-radius:10px;max-width:900px;width:90%;padding:12px;}
+    .closeBtn{background:none;border:0;color:#fff;font-size:20px;float:right;cursor:pointer;}
+    .video-player{aspect-ratio:16/9;width:100%;background:#000;border-radius:8px;overflow:hidden;}
+    .video-meta h3{margin:10px 0;font-size:18px;}
+    .subscribe{background:var(--accent);border:0;color:#fff;padding:8px 12px;border-radius:6px;cursor:pointer;}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">YT<span>Clone</span></div>
+  <div class="searchbar">
+    <input id="searchInput" type="text" placeholder="Search videos...">
+    <button id="searchBtn">🔍</button>
+  </div>
+  <div class="avatar">V</div>
+</header>
+
+<main>
+  <div class="grid" id="videoGrid"></div>
+</main>
+
+<div class="modal" id="videoModal">
+  <div class="modal-content">
+    <button class="closeBtn" id="closeModal">✖</button>
+    <div class="video-player" id="playerContainer"></div>
+    <div class="video-meta" id="videoMeta"></div>
+  </div>
+</div>
+
+<script>
+const videos = [
+  // Tech
+  {id:"M7lc1UVf-VE", title:"YouTube IFrame API Basics", channel:"Google Developers", views:"1.2M", uploaded:"2y", duration:"12:34"},
+  {id:"8PopR3x-VMY", title:"HTML Crash Course", channel:"Traversy Media", views:"2.3M", uploaded:"3y", duration:"1:00:00"},
+  {id:"UB1O30fR-EE", title:"CSS Crash Course", channel:"Traversy Media", views:"1.9M", uploaded:"2y", duration:"50:12"},
+  {id:"W6NZfCO5SIk", title:"JavaScript Tutorial for Beginners", channel:"Programming with Mosh", views:"3.1M", uploaded:"3y", duration:"1:40:00"},
+  {id:"yRpLlJmRo2w", title:"Java Full Course", channel:"Bro Code", views:"4.2M", uploaded:"1y", duration:"3:12:44"},
+  {id:"Bg9r_yLk7VY", title:"React JS Crash Course", channel:"Traversy Media", views:"2.9M", uploaded:"2y", duration:"1:48:00"},
+  {id:"2LeqilIw-28", title:"Python in 1 Hour", channel:"Bro Code", views:"3.6M", uploaded:"1y", duration:"1:05:33"},
+  {id:"rfscVS0vtbw", title:"Python for Beginners", channel:"freeCodeCamp.org", views:"42M", uploaded:"5y", duration:"4:26:00"},
+  {id:"zg9ih6SVACc", title:"SQL Tutorial Full Course", channel:"Bro Code", views:"1.8M", uploaded:"1y", duration:"3:12:00"},
+  {id:"p28piYY_wv8", title:"Spring Boot Tutorial", channel:"Amigoscode", views:"900K", uploaded:"2y", duration:"2:22:00"},
+
+  // Web Dev Projects
+  {id:"w7ejDZ8SWv8", title:"React JS Tutorial", channel:"Traversy Media", views:"3.8M", uploaded:"2y", duration:"1:50:00"},
+  {id:"jNQXAC9IVRw", title:"First YouTube Video", channel:"Me at the zoo", views:"250M", uploaded:"19y", duration:"0:19"},
+  {id:"zJSY8tbf_ys", title:"Web Dev in 2024", channel:"Fireship", views:"2.1M", uploaded:"1y", duration:"8:22"},
+  {id:"mxK8b99iJTg", title:"C Language in 1 Hour", channel:"Bro Code", views:"2.6M", uploaded:"1y", duration:"1:02:00"},
+  {id:"oYRda7UtuhA", title:"Build a Portfolio Website", channel:"FreeCodeCamp", views:"1.2M", uploaded:"2y", duration:"1:25:00"},
+  {id:"nu_pCVPKzTk", title:"Node.js Crash Course", channel:"Traversy Media", views:"2.2M", uploaded:"3y", duration:"1:18:00"},
+  {id:"hZpNrPYzDyM", title:"Git & GitHub Crash Course", channel:"Traversy Media", views:"2.5M", uploaded:"3y", duration:"1:32:00"},
+  {id:"Ke90Tje7VS0", title:"React JS Official Intro", channel:"React", views:"1.1M", uploaded:"3y", duration:"10:10"},
+  {id:"PkZNo7MFNFg", title:"JavaScript Full Course", channel:"FreeCodeCamp", views:"46M", uploaded:"6y", duration:"3:26:00"},
+
+  // Gaming
+  {id:"C0DPdy98e4c", title:"GTA V Funny Moments", channel:"VanossGaming", views:"10M", uploaded:"4y", duration:"10:45"},
+  {id:"M0o1X3tP5fc", title:"Minecraft Survival Guide", channel:"Pixlriffs", views:"4M", uploaded:"3y", duration:"14:30"},
+  {id:"4TWR90KJl84", title:"Valorant Highlights", channel:"TenZ", views:"2.8M", uploaded:"1y", duration:"6:24"},
+  {id:"BzYnNdJhZQw", title:"PUBG Mobile Montage", channel:"Mortal", views:"3.1M", uploaded:"2y", duration:"5:12"},
+  {id:"XqZsoesa55w", title:"Baby Shark Dance", channel:"Pinkfong", views:"14B", uploaded:"7y", duration:"2:00"},
+
+  // Music
+  {id:"fLexgOxsZu0", title:"Uptown Funk - Bruno Mars", channel:"MarkRonsonVEVO", views:"5B", uploaded:"9y", duration:"4:30"},
+  {id:"hTWKbfoikeg", title:"Smells Like Teen Spirit - Nirvana", channel:"NirvanaVEVO", views:"1.9B", uploaded:"12y", duration:"4:38"},
+  {id:"OPf0YbXqDm0", title:"Mark Ronson ft. Bruno Mars", channel:"VEVO", views:"4B", uploaded:"8y", duration:"4:30"},
+  {id:"3JZ_D3ELwOQ", title:"See You Again - Wiz Khalifa", channel:"Wiz Khalifa", views:"6B", uploaded:"8y", duration:"3:45"},
+  {id:"kJQP7kiw5Fk", title:"Despacito - Luis Fonsi", channel:"LuisFonsiVEVO", views:"8B", uploaded:"7y", duration:"4:41"},
+
+  // Motivation
+  {id:"ZXsQAXx_ao0", title:"How Bad Do You Want It", channel:"Eric Thomas", views:"25M", uploaded:"8y", duration:"5:50"},
+  {id:"mgmVOuLgFB0", title:"Steve Jobs' Speech", channel:"Stanford", views:"42M", uploaded:"10y", duration:"15:04"},
+  {id:"UNQhuFL6CWg", title:"Motivational Speech", channel:"Ben Lionel Scott", views:"12M", uploaded:"4y", duration:"6:20"},
+  {id:"g-jwWYX7Jlo", title:"Dream - Motivational Video", channel:"Mateusz M", views:"30M", uploaded:"6y", duration:"4:42"},
+
+  // Education
+  {id:"HcOc7P5BMi4", title:"HTML Tutorial for Beginners", channel:"Apna College", views:"2.9M", uploaded:"1y", duration:"1:05:00"},
+  {id:"aZp3O8PYF1Y", title:"DBMS Explained", channel:"Gate Smashers", views:"2M", uploaded:"2y", duration:"1:12:00"},
+  {id:"mZfyt03LDH4", title:"OS Concepts", channel:"Knowledge Gate", views:"1.5M", uploaded:"2y", duration:"55:00"},
+  {id:"tWVWeAqZ0WU", title:"Data Structures Full Course", channel:"FreeCodeCamp.org", views:"4M", uploaded:"2y", duration:"8:20:00"},
+  {id:"VQpOQ98GEb8", title:"AI Explained Simply", channel:"Simplilearn", views:"1.1M", uploaded:"1y", duration:"45:12"},
+  {id:"t2CEgPsws3U", title:"Cyber Security Basics", channel:"Simplilearn", views:"800K", uploaded:"1y", duration:"58:45"},
+  {id:"zOjov-2OZ0E", title:"Learn DSA with Java", channel:"Kunal Kushwaha", views:"3M", uploaded:"1y", duration:"5:30:00"},
+  {id:"W6jBP1wY6zY", title:"ML in 10 Minutes", channel:"StatQuest", views:"2.4M", uploaded:"1y", duration:"10:00"}
+];
+
+const grid=document.getElementById("videoGrid");
+const modal=document.getElementById("videoModal");
+const playerContainer=document.getElementById("playerContainer");
+const videoMeta=document.getElementById("videoMeta");
+const closeModal=document.getElementById("closeModal");
+const searchInput=document.getElementById("searchInput");
+const searchBtn=document.getElementById("searchBtn");
+
+function renderVideos(list){
+  grid.innerHTML="";
+  list.forEach(v=>{
+    const card=document.createElement("div");
+    card.className="card";
+    card.innerHTML=`
+      <div class="thumb" data-id="${v.id}">
+        <img src="https://img.youtube.com/vi/${v.id}/maxresdefault.jpg" alt="${v.title}">
+        <div class="duration">${v.duration}</div>
+      </div>
+      <div class="info">
+        <div class="avatar">${v.channel[0]}</div>
+        <div class="meta">
+          <div class="title">${v.title}</div>
+          <div class="channel">${v.channel}</div>
+          <div class="stats">${v.views} views • ${v.uploaded}</div>
+        </div>
+      </div>
+    `;
+    card.querySelector(".thumb").addEventListener("click",()=>openModal(v));
+    grid.appendChild(card);
+  });
+}
+
+function openModal(video){
+  playerContainer.innerHTML=`
+    <iframe width="100%" height="100%" src="https://www.youtube.com/embed/${video.id}?autoplay=1"
+    frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  `;
+  videoMeta.innerHTML=`
+    <h3>${video.title}</h3>
+    <p>${video.channel} • ${video.views} views • ${video.uploaded}</p>
+    <button class="subscribe">Subscribe</button>
+  `;
+  modal.classList.add("show");
+}
+
+function closeVideoModal(){
+  modal.classList.remove("show");
+  playerContainer.innerHTML="";
+}
+
+closeModal.addEventListener("click",closeVideoModal);
+modal.addEventListener("click",e=>{if(e.target===modal)closeVideoModal();});
+
+function doSearch(){
+  const q=searchInput.value.toLowerCase();
+  const filtered=videos.filter(v=>v.title.toLowerCase().includes(q)||v.channel.toLowerCase().includes(q));
+  renderVideos(filtered);
+}
+searchBtn.addEventListener("click",doSearch);
+searchInput.addEventListener("keydown",e=>{if(e.key==="Enter")doSearch();});
+
+renderVideos(videos);
+</script>
+</body>
+</html>
